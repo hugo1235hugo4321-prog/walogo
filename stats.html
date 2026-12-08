@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>WaloGo — Statistiques</title>
+<link rel="icon" href="icone.png">
+<style>
+@font-face{font-family:Manrope;src:url(Manrope.ttf);font-weight:200 800}
+*{box-sizing:border-box}
+body{margin:0;background:#F4F0E8;color:#121212;font-family:Manrope,system-ui,sans-serif}
+.wrap{max-width:1100px;margin:0 auto;padding:28px 18px 60px}
+.tag{display:inline-block;border:2px solid #121212;border-radius:99px;padding:2px 10px;font-size:11px;font-weight:800;letter-spacing:2px;text-transform:uppercase}
+h1{font-size:clamp(34px,7vw,64px);font-weight:800;line-height:.95;text-transform:uppercase;margin:12px 0 8px;letter-spacing:-1px}
+h1 span{background:#FFD200;padding:0 6px}
+.lead{font-size:17px;max-width:62ch;margin:4px 0 0}
+.bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:18px 0 0}
+.bar button{font:inherit;font-weight:800;font-size:13px;border:2px solid #121212;background:#fff;border-radius:99px;padding:5px 14px;cursor:pointer}
+.bar button[aria-pressed=true]{background:#121212;color:#FFD200}
+.bar .upd{font-size:12px;color:#6b665e;margin-left:auto}
+h2{font-size:21px;font-weight:800;text-transform:uppercase;margin:0 0 2px;letter-spacing:-.3px}
+.sub{font-size:13px;color:#6b665e;margin:0 0 12px}
+.label{font-size:11px;font-weight:800;letter-spacing:1.6px;text-transform:uppercase;color:#6b665e}
+.card{background:#fff;border:2px solid #121212;border-radius:16px;box-shadow:5px 5px 0 #121212;padding:16px;position:relative;min-width:0}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:16px;margin:22px 0}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:18px;margin-top:18px}
+.big{font-size:42px;font-weight:800;line-height:1;margin-top:6px;font-variant-numeric:tabular-nums}
+.yel{background:#FFD200}
+#k-dur{font-size:30px}
+.chart{position:relative;min-height:60px}
+.chart svg{display:block;width:100%}
+.chart text{font-family:Manrope,sans-serif;font-size:11px;fill:#6b665e}
+.tip{position:absolute;pointer-events:none;background:#121212;color:#fff;border-radius:8px;padding:6px 9px;font-size:12px;font-weight:700;white-space:nowrap;opacity:0;transform:translate(-50%,-115%)}
+.row{margin:0 0 10px}
+.row .t{font-size:13px;font-weight:700;display:flex;justify-content:space-between;gap:8px}
+.row .t b{font-variant-numeric:tabular-nums}
+.row .b{height:14px;border:1.5px solid #121212;border-radius:4px;background:#121212;margin-top:3px;min-width:3px}
+.row.hl .b{background:#FFD200}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{text-align:left;font-size:11px;letter-spacing:1.4px;text-transform:uppercase;color:#6b665e;padding:6px 4px;border-bottom:2px solid #121212}
+td{padding:8px 4px;border-bottom:1px solid #e3ddd1;font-variant-numeric:tabular-nums}
+td.n,th.n{text-align:right}
+.seg{display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap}
+.seg button{font:inherit;font-weight:800;font-size:12px;border:2px solid #121212;background:#fff;border-radius:99px;padding:3px 11px;cursor:pointer}
+.seg button[aria-pressed=true]{background:#121212;color:#FFD200}
+.msg{font-weight:700;color:#6b665e;padding:30px 0;text-align:center}
+.err{color:#b3261e}
+ul{margin:6px 0 0 18px;padding:0;font-size:14px;line-height:1.55}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <span class="tag">WaloGo · Statistiques</span>
+  <h1>Qui touche <span>quoi.</span></h1>
+  <p class="lead" id="lead">Chargement des statistiques…</p>
+  <div class="bar" role="group" aria-label="Période">
+    <button type="button" data-days="1" aria-pressed="false">Aujourd'hui</button>
+    <button type="button" data-days="7" aria-pressed="false">7 jours</button>
+    <button type="button" data-days="14" aria-pressed="true">14 jours</button>
+    <button type="button" data-days="30" aria-pressed="false">30 jours</button>
+    <button type="button" id="reload">↻ Actualiser</button>
+    <span class="upd" id="upd"></span>
+  </div>
+
+  <div class="grid">
+    <div class="card yel"><div class="label">Utilisateurs</div><div class="big" id="k-users">—</div></div>
+    <div class="card"><div class="label">Nouveaux</div><div class="big" id="k-new">—</div></div>
+    <div class="card"><div class="label">Sessions</div><div class="big" id="k-sess">—</div></div>
+    <div class="card"><div class="label">Temps moyen / session</div><div class="big" id="k-dur">—</div></div>
+    <div class="card"><div class="label">Achats WaloGo+</div><div class="big" id="k-buy">—</div></div>
+  </div>
+
+  <div class="card">
+    <h2>Utilisateurs par jour</h2>
+    <p class="sub">Téléphones différents qui ont ouvert l'app ce jour-là (noir), et les nouveaux (jaune).</p>
+    <div class="chart" id="line"></div>
+  </div>
+
+  <div class="two">
+    <div class="card">
+      <h2>Les boutons les plus touchés</h2>
+      <p class="sub">Boutons nommés, actions (montée, signalement, achat) et zones touchées sur chaque écran.</p>
+      <div class="seg" role="group" aria-label="Type">
+        <button type="button" data-k="actions" aria-pressed="true">Boutons et actions</button>
+        <button type="button" data-k="zones" aria-pressed="false">Zones touchées</button>
+      </div>
+      <div class="chart" id="bars"></div>
+    </div>
+    <div class="card">
+      <h2>Du lancement à l'achat</h2>
+      <p class="sub">Combien de téléphones arrivent à chaque étape.</p>
+      <div class="chart" id="funnel"></div>
+    </div>
+  </div>
+
+  <div class="two">
+    <div class="card">
+      <h2>Les écrans</h2>
+      <p class="sub">Ouvertures et temps moyen passé dessus.</p>
+      <table><thead><tr><th>Écran</th><th class="n">Ouvertures</th><th class="n">Temps moyen</th></tr></thead><tbody id="screens"></tbody></table>
+    </div>
+    <div class="card">
+      <h2>Où et sur quoi</h2>
+      <p class="sub">Ville la plus proche (calculée sur le téléphone), iPhone, iOS, version de WaloGo, langue.</p>
+      <div class="seg" role="group" aria-label="Regrouper par" id="whoSeg">
+        <button type="button" data-g="city" aria-pressed="true">Ville</button>
+        <button type="button" data-g="model" aria-pressed="false">iPhone</button>
+        <button type="button" data-g="ios" aria-pressed="false">iOS</button>
+        <button type="button" data-g="app" aria-pressed="false">Version</button>
+        <button type="button" data-g="lang" aria-pressed="false">Langue</button>
+      </div>
+      <div class="chart" id="who"></div>
+    </div>
+  </div>
+
+  <div class="card" style="margin-top:22px">
+    <h2>Ce que l'app envoie (et jamais)</h2>
+    <ul>
+      <li><b>Envoyé :</b> le nom du bouton ou de l'écran, l'heure, un numéro au hasard propre au téléphone, le modèle d'iPhone, les versions d'iOS et de WaloGo, la langue, la ville la plus proche parmi une liste.</li>
+      <li><b>Jamais :</b> la position GPS, le prénom, le compte Apple, les amis, l'adresse cherchée.</li>
+      <li>Réglage « Aider à améliorer WaloGo » dans Profil pour couper l'envoi.</li>
+    </ul>
+  </div>
+</div>
+
+<script>
+// CloudKit Web Services, base publique, lecture seule. Le jeton est limité à ce site (« Allowed Origins »).
+const CK = {container: 'iCloud.app.walogo.WaloGo', env: 'production', token: '2d8ef9235ce2d5e488830e8525ba5b4320e813271ad07e426cde77826b77ab17'};
+const $ = (id) => document.getElementById(id);
+const fmt = (n) => new Intl.NumberFormat('fr-BE').format(Math.round(n));
+const dur = (s) => s >= 60 ? `${Math.floor(s / 60)} min ${String(Math.round(s % 60)).padStart(2, '0')} s` : `${Math.round(s)} s`;
+const MODELS = {'iPhone12,1':'iPhone 11','iPhone12,8':'iPhone SE (2e)','iPhone13,2':'iPhone 12','iPhone13,1':'iPhone 12 mini','iPhone13,3':'iPhone 12 Pro','iPhone13,4':'iPhone 12 Pro Max',
+  'iPhone14,5':'iPhone 13','iPhone14,4':'iPhone 13 mini','iPhone14,2':'iPhone 13 Pro','iPhone14,3':'iPhone 13 Pro Max','iPhone14,6':'iPhone SE (3e)','iPhone14,7':'iPhone 14','iPhone14,8':'iPhone 14 Plus',
+  'iPhone15,2':'iPhone 14 Pro','iPhone15,3':'iPhone 14 Pro Max','iPhone15,4':'iPhone 15','iPhone15,5':'iPhone 15 Plus','iPhone16,1':'iPhone 15 Pro','iPhone16,2':'iPhone 15 Pro Max',
+  'iPhone17,1':'iPhone 16 Pro','iPhone17,2':'iPhone 16 Pro Max','iPhone17,3':'iPhone 16','iPhone17,4':'iPhone 16 Plus','iPhone17,5':'iPhone 16e',
+  'iPhone18,1':'iPhone 17 Pro','iPhone18,2':'iPhone 17 Pro Max','iPhone18,3':'iPhone 17','iPhone18,4':'iPhone Air','arm64':'Simulateur','x86_64':'Simulateur'};
+
+let all = [], days = 14, barKind = 'actions', whoKey = 'city';
+
+async function load() {
+  $('lead').textContent = 'Chargement des statistiques…';
+  const since = Date.now() - 31 * 86400e3;
+  const url = `https://api.apple-cloudkit.com/database/1/${CK.container}/${CK.env}/public/records/query?ckAPIToken=${encodeURIComponent(CK.token)}`;
+  let marker = null, out = [];
+  try {
+    for (let page = 0; page < 60; page++) {
+      const body = {query: {recordType: 'Stat', filterBy: [{fieldName: 'start', comparator: 'GREATER_THAN', fieldValue: {value: since, type: 'TIMESTAMP'}}],
+        sortBy: [{fieldName: 'start', ascending: false}]}, resultsLimit: 200};
+      if (marker) body.continuationMarker = marker;
+      const r = await fetch(url, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)});
+      const j = await r.json();
+      if (!r.ok || j.serverErrorCode) throw new Error(j.reason || j.serverErrorCode || r.status);
+      for (const rec of j.records || []) {
+        const f = rec.fields || {}, v = (k, d) => f[k] ? f[k].value : d;
+        out.push({uid: v('uid', ''), day: v('day', ''), start: v('start', 0), dur: v('dur', 0), ev: v('ev', []), scr: v('scr', []), model: v('model', '?'),
+          ios: v('ios', '?'), app: v('app', '?'), lang: v('lang', '?'), city: v('city', '?'), newUser: v('newUser', 0), plus: v('plus', 0)});
+      }
+      marker = j.continuationMarker;
+      if (!marker) break;
+    }
+    all = out;
+    $('upd').textContent = 'Mis à jour à ' + new Date().toLocaleTimeString('fr-BE', {hour: '2-digit', minute: '2-digit'});
+    draw();
+  } catch (e) {
+    $('lead').innerHTML = '';
+    const s = document.createElement('span'); s.className = 'err';
+    s.textContent = 'Impossible de lire les statistiques (' + e.message + ').'; $('lead').append(s);
+  }
+}
+
+function sessions() { const from = Date.now() - days * 86400e3; return all.filter((s) => s.start >= from); }
+
+function draw() {
+  const S = sessions();
+  const users = new Set(S.map((s) => s.uid));
+  const nouveaux = new Set(S.filter((s) => s.newUser).map((s) => s.uid));
+  const buys = S.flatMap((s) => s.ev).filter((e) => e.split('|')[1] === 'achat réussi').length;
+  $('k-users').textContent = fmt(users.size); $('k-new').textContent = fmt(nouveaux.size); $('k-sess').textContent = fmt(S.length);
+  $('k-dur').textContent = S.length ? dur(S.reduce((a, s) => a + s.dur, 0) / S.length) : '—'; $('k-buy').textContent = fmt(buys);
+  const p = days === 1 ? "aujourd'hui" : `sur les ${days} derniers jours`;
+  $('lead').textContent = S.length ? `${p.charAt(0).toUpperCase() + p.slice(1)}, ${fmt(users.size)} téléphone${users.size > 1 ? 's ont' : ' a'} ouvert WaloGo, pour ${fmt(S.length)} session${S.length > 1 ? 's' : ''}, et ${fmt(buys)} achat${buys > 1 ? 's' : ''} WaloGo+.`
+    : `Aucune session ${p} pour l'instant. Les statistiques arrivent quand quelqu'un ferme ou quitte l'app.`;
+  drawLine(S); drawBars(S); drawFunnel(S); drawScreens(S); drawWho(S);
+}
+
+function drawLine(S) {
+  const el = $('line'); el.replaceChildren();
+  const n = Math.max(days, 7), dayMs = 86400e3, today = new Date(); today.setHours(0, 0, 0, 0);
+  const rows = [];
+  for (let i = n - 1; i >= 0; i--) {
+    const d = new Date(today.getTime() - i * dayMs), key = d.toLocaleDateString('sv-SE', {timeZone: 'Europe/Brussels'});
+    const day = S.filter((s) => s.day === key);
+    rows.push({d, u: new Set(day.map((s) => s.uid)).size, nw: new Set(day.filter((s) => s.newUser).map((s) => s.uid)).size});
+  }
+  const W = el.clientWidth || 600, H = 230, m = {t: 16, r: 12, b: 26, l: 34};
+  const max = Math.max(4, ...rows.map((r) => r.u)) * 1.1;
+  const x = (i) => m.l + (rows.length === 1 ? 0 : i * (W - m.l - m.r) / (rows.length - 1));
+  const y = (v) => H - m.b - v / max * (H - m.t - m.b);
+  const ns = 'http://www.w3.org/2000/svg', svg = document.createElementNS(ns, 'svg');
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.setAttribute('role', 'img'); svg.setAttribute('aria-label', 'Utilisateurs par jour');
+  const mk = (t, a) => { const e = document.createElementNS(ns, t); for (const k in a) e.setAttribute(k, a[k]); svg.append(e); return e; };
+  for (let k = 0; k <= 4; k++) { const v = max / 4 * k; mk('line', {x1: m.l, x2: W - m.r, y1: y(v), y2: y(v), stroke: '#e3ddd1'}); mk('text', {x: m.l - 6, y: y(v) + 4, 'text-anchor': 'end'}).textContent = fmt(v); }
+  const step = Math.ceil(rows.length / Math.max(2, Math.floor(W / 70)));
+  rows.forEach((r, i) => { if (i % step === 0 || i === rows.length - 1) mk('text', {x: x(i), y: H - 8, 'text-anchor': 'middle'}).textContent = r.d.toLocaleDateString('fr-BE', {day: '2-digit', month: '2-digit'}); });
+  const path = (k) => rows.map((r, i) => `${i ? 'L' : 'M'}${x(i)},${y(r[k])}`).join('');
+  mk('path', {d: path('nw'), fill: 'none', stroke: '#FFD200', 'stroke-width': 3});
+  mk('path', {d: path('u'), fill: 'none', stroke: '#121212', 'stroke-width': 3.5});
+  rows.forEach((r, i) => mk('circle', {cx: x(i), cy: y(r.u), r: 4, fill: '#121212'}));
+  el.append(svg);
+  const tip = document.createElement('div'); tip.className = 'tip'; el.append(tip);
+  svg.addEventListener('pointermove', (e) => {
+    const b = svg.getBoundingClientRect(), px = (e.clientX - b.left) / b.width * W;
+    const i = Math.max(0, Math.min(rows.length - 1, Math.round((px - m.l) / ((W - m.l - m.r) / Math.max(1, rows.length - 1)))));
+    const r = rows[i]; tip.style.opacity = 1; tip.style.left = (x(i) / W * b.width) + 'px'; tip.style.top = (y(r.u) / H * b.height) + 'px';
+    tip.textContent = `${r.d.toLocaleDateString('fr-BE', {weekday: 'short', day: 'numeric', month: 'short'})} · ${r.u} utilisateur${r.u > 1 ? 's' : ''} · ${r.nw} nouveau${r.nw > 1 ? 'x' : ''}`;
+  });
+  svg.addEventListener('pointerleave', () => { tip.style.opacity = 0; });
+}
+
+function rowsTo(el, rows, hl, empty) {
+  el.replaceChildren();
+  if (!rows.length) { const p = document.createElement('p'); p.className = 'msg'; p.textContent = empty || 'Rien pour l\'instant.'; el.append(p); return; }
+  const max = Math.max(...rows.map((r) => r[1]));
+  rows.forEach((r, i) => {
+    const d = document.createElement('div'); d.className = 'row' + (hl && hl(r, i) ? ' hl' : '');
+    const t = document.createElement('div'); t.className = 't';
+    const a = document.createElement('span'); a.textContent = r[0]; const b = document.createElement('b'); b.textContent = fmt(r[1]);
+    t.append(a, b); const bar = document.createElement('div'); bar.className = 'b'; bar.style.width = (r[1] / max * 100) + '%';
+    d.append(t, bar); el.append(d);
+  });
+}
+const count = (list) => { const m = new Map(); list.forEach((k) => m.set(k, (m.get(k) || 0) + 1)); return [...m].sort((a, b) => b[1] - a[1]); };
+
+function drawBars(S) {
+  const ev = S.flatMap((s) => s.ev.map((e) => e.split('|')));
+  let list;
+  if (barKind === 'zones') list = ev.filter((e) => e[1] === 'touche').map((e) => `${e[3]} · ${e[2]}`);
+  else list = ev.filter((e) => !['touche', 'écran', 'ouverture'].includes(e[1]) && !(e[1] === 'bouton' && e[2] === 'Je suis dedans')).map((e) => e[1] === 'bouton' ? e[2] : (e[2] ? `${e[1]} · ${e[2]}` : e[1]));
+  rowsTo($('bars'), count(list).slice(0, 18), (r) => /achat|Mensuel|À vie/.test(r[0]), 'Aucune touche enregistrée sur cette période.');
+}
+
+function drawFunnel(S) {
+  const by = (pred) => new Set(S.filter(pred).map((s) => s.uid)).size;
+  const has = (s, f) => s.ev.some((e) => f(e.split('|')));
+  rowsTo($('funnel'), [
+    ["Ont ouvert l'app", by(() => true)],
+    ['Ont touché quelque chose', by((s) => has(s, (e) => e[1] === 'touche' || e[1] === 'bouton'))],
+    ['Ont fait « Je suis dedans »', by((s) => has(s, (e) => e[1] === 'je suis dedans' || e[2] === 'Je suis dedans'))],
+    ['Ont vu le paywall', by((s) => has(s, (e) => e[1] === 'écran' && e[2] === 'Paywall'))],
+    ['Ont demandé un achat', by((s) => has(s, (e) => e[1] === 'achat demandé'))],
+    ['Ont acheté WaloGo+', by((s) => has(s, (e) => e[1] === 'achat réussi'))],
+  ], (r, i) => i === 5);
+}
+
+function drawScreens(S) {
+  const tb = $('screens'); tb.replaceChildren();
+  const opens = new Map(), time = new Map(), seen = new Map();
+  S.forEach((s) => {
+    s.ev.forEach((e) => { const p = e.split('|'); if (p[1] === 'écran' || p[1] === 'ouverture') { const k = p[1] === 'écran' ? p[2] : p[3]; opens.set(k, (opens.get(k) || 0) + 1); } });
+    s.scr.forEach((x) => { const i = x.lastIndexOf('='), k = x.slice(0, i), v = +x.slice(i + 1); time.set(k, (time.get(k) || 0) + v); seen.set(k, (seen.get(k) || 0) + 1); });
+  });
+  const keys = [...new Set([...opens.keys(), ...time.keys()])].sort((a, b) => (opens.get(b) || 0) - (opens.get(a) || 0));
+  if (!keys.length) { const tr = document.createElement('tr'), td = document.createElement('td'); td.colSpan = 3; td.className = 'msg'; td.textContent = 'Rien pour l\'instant.'; tr.append(td); tb.append(tr); return; }
+  keys.forEach((k) => {
+    const tr = document.createElement('tr');
+    [[k, ''], [fmt(opens.get(k) || 0), 'n'], [seen.get(k) ? dur(time.get(k) / seen.get(k)) : '—', 'n']].forEach(([t, c]) => { const td = document.createElement('td'); td.textContent = t; td.className = c; tr.append(td); });
+    tb.append(tr);
+  });
+}
+
+function drawWho(S) {
+  const last = new Map(); S.forEach((s) => { if (!last.has(s.uid)) last.set(s.uid, s); });
+  const val = (s) => whoKey === 'model' ? (MODELS[s.model] || s.model) : whoKey === 'ios' ? 'iOS ' + String(s.ios).split('.')[0] : whoKey === 'lang' ? String(s.lang).split('-')[0] : s[whoKey];
+  rowsTo($('who'), count([...last.values()].map(val)).slice(0, 12), (r, i) => i === 0, 'Personne pour l\'instant.');
+}
+
+document.querySelectorAll('.bar [data-days]').forEach((b) => b.addEventListener('click', () => {
+  days = +b.dataset.days; document.querySelectorAll('.bar [data-days]').forEach((o) => o.setAttribute('aria-pressed', String(o === b))); draw();
+}));
+document.querySelectorAll('[data-k]').forEach((b) => b.addEventListener('click', () => {
+  barKind = b.dataset.k; document.querySelectorAll('[data-k]').forEach((o) => o.setAttribute('aria-pressed', String(o === b))); drawBars(sessions());
+}));
+document.querySelectorAll('#whoSeg button').forEach((b) => b.addEventListener('click', () => {
+  whoKey = b.dataset.g; document.querySelectorAll('#whoSeg button').forEach((o) => o.setAttribute('aria-pressed', String(o === b))); drawWho(sessions());
+}));
+$('reload').addEventListener('click', load);
+let rz; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => all.length && drawLine(sessions()), 150); });
+load();
+</script>
+</body>
+</html>
