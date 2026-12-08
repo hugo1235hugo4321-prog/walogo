@@ -61,6 +61,12 @@ ul{margin:6px 0 0 18px;padding:0;font-size:14px;line-height:1.55}
     <button type="button" data-days="30" aria-pressed="false">30 jours</button>
     <button type="button" id="reload">↻ Actualiser</button>
     <span class="upd" id="upd"></span>
+    <div id="ck-out"></div>
+  </div>
+  <div class="card" id="gate" style="margin-top:18px;text-align:center">
+    <h2>Accès réservé</h2>
+    <p class="sub">Seul le propriétaire de WaloGo peut lire ces chiffres.</p>
+    <div id="ck-in" style="display:inline-block"></div>
   </div>
 
   <div class="grid">
@@ -125,7 +131,7 @@ ul{margin:6px 0 0 18px;padding:0;font-size:14px;line-height:1.55}
 </div>
 
 <script>
-// CloudKit Web Services, base publique, lecture seule. Le jeton est limité à ce site (« Allowed Origins »).
+// Lecture réservée : les enregistrements Stat ne sont lisibles que par le rôle CloudKit « Proprietaire » (compte Apple du développeur).
 const CK = {container: 'iCloud.app.walogo.WaloGo', env: 'production', token: '2d8ef9235ce2d5e488830e8525ba5b4320e813271ad07e426cde77826b77ab17'};
 const $ = (id) => document.getElementById(id);
 const fmt = (n) => new Intl.NumberFormat('fr-BE').format(Math.round(n));
@@ -138,40 +144,57 @@ const MODELS = {'iPhone12,1':'iPhone 11','iPhone12,8':'iPhone SE (2e)','iPhone13
 
 let all = [], days = 14, barKind = 'actions', whoKey = 'city';
 
+let container = null, me = null;
+const rec = (r) => { const f = r.fields || {}, v = (k, d) => f[k] ? f[k].value : d;
+  return {uid: v('uid', ''), day: v('day', ''), start: v('start', 0), dur: v('dur', 0), ev: v('ev', []), scr: v('scr', []), model: v('model', '?'),
+    ios: v('ios', '?'), app: v('app', '?'), lang: v('lang', '?'), city: v('city', '?'), newUser: v('newUser', 0), plus: v('plus', 0)}; };
+function say(t, err) { $('lead').replaceChildren(); const s = document.createElement('span'); if (err) s.className = 'err'; s.textContent = t; $('lead').append(s); }
+
+window.addEventListener('cloudkitloaded', () => {
+  CloudKit.configure({containers: [{containerIdentifier: CK.container, environment: CK.env,
+    apiTokenAuth: {apiToken: CK.token, persist: true, signInButton: {id: 'ck-in', theme: 'black'}, signOutButton: {id: 'ck-out', theme: 'black'}}}]});
+  container = CloudKit.getDefaultContainer();
+  auth();
+});
+function auth() {
+  container.setUpAuth().then((u) => {
+    if (u) signedIn(u);
+    else { say('Ces statistiques sont privées. Connecte-toi avec ton compte Apple (celui du développeur) pour les voir.'); container.whenUserSignsIn().then(signedIn); }
+  }).catch((e) => say('Connexion impossible (' + (e.reason || e.message || e) + ').', true));
+}
+function signedIn(u) {
+  me = u; $('gate').hidden = true;
+  container.whenUserSignsOut().then(() => { me = null; all = []; $('gate').hidden = false; draw(); auth(); });
+  load();
+}
+
 async function load() {
-  $('lead').textContent = 'Chargement des statistiques…';
-  const since = Date.now() - 31 * 86400e3;
-  const url = `https://api.apple-cloudkit.com/database/1/${CK.container}/${CK.env}/public/records/query?ckAPIToken=${encodeURIComponent(CK.token)}`;
-  let marker = null, out = [];
+  if (!container || !me) return;
+  say('Chargement des statistiques…');
+  const db = container.publicCloudDatabase, out = [];
   try {
+    let r = await db.performQuery({recordType: 'Stat', filterBy: [{fieldName: 'start', comparator: 'GREATER_THAN', fieldValue: {value: Date.now() - 31 * 86400e3}}],
+      sortBy: [{fieldName: 'start', ascending: false}]}, {resultsLimit: 200});
     for (let page = 0; page < 60; page++) {
-      const body = {query: {recordType: 'Stat', filterBy: [{fieldName: 'start', comparator: 'GREATER_THAN', fieldValue: {value: since, type: 'TIMESTAMP'}}],
-        sortBy: [{fieldName: 'start', ascending: false}]}, resultsLimit: 200};
-      if (marker) body.continuationMarker = marker;
-      const r = await fetch(url, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)});
-      const j = await r.json();
-      if (!r.ok || j.serverErrorCode) throw new Error(j.reason || j.serverErrorCode || r.status);
-      for (const rec of j.records || []) {
-        const f = rec.fields || {}, v = (k, d) => f[k] ? f[k].value : d;
-        out.push({uid: v('uid', ''), day: v('day', ''), start: v('start', 0), dur: v('dur', 0), ev: v('ev', []), scr: v('scr', []), model: v('model', '?'),
-          ios: v('ios', '?'), app: v('app', '?'), lang: v('lang', '?'), city: v('city', '?'), newUser: v('newUser', 0), plus: v('plus', 0)});
-      }
-      marker = j.continuationMarker;
-      if (!marker) break;
+      if (r.hasErrors) throw r.errors[0];
+      r.records.forEach((x) => out.push(rec(x)));
+      if (!r.moreComesAfter) break;
+      r = await db.performQuery(r);
     }
     all = out;
     $('upd').textContent = 'Mis à jour à ' + new Date().toLocaleTimeString('fr-BE', {hour: '2-digit', minute: '2-digit'});
     draw();
   } catch (e) {
-    $('lead').innerHTML = '';
-    const s = document.createElement('span'); s.className = 'err';
-    s.textContent = 'Impossible de lire les statistiques (' + e.message + ').'; $('lead').append(s);
+    const code = e.ckErrorCode || e.serverErrorCode || '';
+    if (/ACCESS_DENIED|NOT_AUTHENTICATED|AUTHENTICATION/.test(code)) say(`Ce compte Apple n'a pas accès aux statistiques. Numéro du compte à donner à Claude : ${me.userRecordName}`, true);
+    else say('Impossible de lire les statistiques (' + (e.reason || code || e.message || e) + ').', true);
   }
 }
 
 function sessions() { const from = Date.now() - days * 86400e3; return all.filter((s) => s.start >= from); }
 
 function draw() {
+  if (!me) return;
   const S = sessions();
   const users = new Set(S.map((s) => s.uid));
   const nouveaux = new Set(S.filter((s) => s.newUser).map((s) => s.uid));
@@ -286,7 +309,7 @@ document.querySelectorAll('#whoSeg button').forEach((b) => b.addEventListener('c
 }));
 $('reload').addEventListener('click', load);
 let rz; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => all.length && drawLine(sessions()), 150); });
-load();
 </script>
+<script src="https://cdn.apple-cloudkit.com/ck/2/cloudkit.js" async></script>
 </body>
 </html>
