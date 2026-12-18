@@ -521,7 +521,7 @@ function drawUsers() {
   drawUserDetail();
 }
 function openUser(uid) { selUser = uid; setView('users'); $('userDetail').scrollIntoView({behavior: 'smooth', block: 'start'}); }
-const KEYACT = /je suis dedans|achat|contrôle|mode parent/;
+const KEYACT = /je suis dedans|achat|contrôle|mode parent|promo amis/;
 function drawUserDetail() {
   const box = $('userDetail');
   if (!selUser || !num.has(selUser)) { box.hidden = true; return; }
@@ -603,7 +603,12 @@ function findings() {
   out.push({lv: pw && !buy ? 'mid' : 'ok', t: 'WaloGo+ : de la page à l\'achat', big: `${buy} achat${buy > 1 ? 's' : ''}`, small: `${pw} ${pw > 1 ? 'ont' : 'a'} vu la page`,
     p: `${pw} iPhone${pw > 1 ? 's' : ''} ${pw > 1 ? 'ont' : 'a'} ouvert la page WaloGo+, ${ask} ${ask > 1 ? 'ont' : 'a'} lancé un achat, ${buy} ${buy > 1 ? 'ont' : 'a'} acheté.`,
     todo: pw && ask < pw ? 'Tester un prix d\'appel ou mettre en avant l\'essai gratuit sur la page WaloGo+.' : null});
-  // 8. Petits écrans
+  // 8. Pop-up « amis + mois offert » (1.0.9)
+  const pv = usersWhere((s) => hasEv(s, (e) => e[1] === 'promo amis' && e[2] === 'vue')), pok = usersWhere((s) => hasEv(s, (e) => e[1] === 'promo amis' && e[2] === 'profiter'));
+  if (pv) out.push({lv: pok / pv < .15 ? 'mid' : 'ok', t: 'Pop-up « amis + 1 mois offert »', big: pct(pok, pv), small: `${pok} sur ${pv} ont touché « Profiter »`,
+    p: `${pv} nouvel${pv > 1 ? 's' : ''} utilisateur${pv > 1 ? 's ont' : ' a'} vu le pop-up, ${pok} ${pok > 1 ? 'ont' : 'a'} ouvert le code LANCEMENT.`,
+    todo: pok / pv < .15 ? 'Essayer un autre moment (après un premier trajet suivi) ou un autre texte.' : null});
+  // 9. Petits écrans
   const smallP = usersWhere((s) => /iPhone(12,8|14,6|13,1|14,4)/.test(s.model));
   if (smallP) out.push({lv: 'mid', t: 'Petits écrans (SE, mini)', big: pct(smallP, U), small: `${smallP} iPhone${smallP > 1 ? 's' : ''}`, p: 'Les textes et horaires doivent tenir sur ces écrans : à revérifier après chaque changement.'});
   const order = {hi: 0, mid: 1, ok: 2};
