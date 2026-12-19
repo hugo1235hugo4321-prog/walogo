@@ -10,10 +10,12 @@
 <div class="card"><p>Mon code ami :</p><p class="code" id="c">—</p>
 <a class="btn y" id="open" href="#">Ouvrir dans WaloGo</a>
 <a class="btn w" href="https://apps.apple.com/app/id6843782947">Je n'ai pas encore WaloGo</a>
+<div id="promo" style="display:none;background:#ffd200;border:2px solid #14110f;border-radius:14px;padding:12px 14px;margin:12px 0"><b>Gratuit pendant 1 mois avec le code LANCEMENT</b><br>Les amis en direct font partie de WaloGo+. <a href="https://apps.apple.com/redeem?ctx=offercodes&amp;id=6843782947&amp;code=LANCEMENT" style="color:#14110f;font-weight:800">Utiliser le code LANCEMENT</a></div>
 <p>Après l'installation, reviens sur cette page et touche « Ouvrir dans WaloGo ». Tu peux aussi copier le code dans Amis › Ajouter un ami.</p></div>
 <footer>WaloGo est une app indépendante. Elle n'est pas liée au TEC, à la SNCB ni à la Région wallonne.</footer></main>
 <script>
 var q=new URLSearchParams(location.search),c=(q.get('c')||'').toUpperCase().replace(/[^A-Z0-9-]/g,'').slice(0,14),k=q.get('k')==='1';
+if(Date.now()<Date.UTC(2027,0,17,23,0)){document.getElementById('promo').style.display='block';}
 if(k){document.getElementById('t').textContent='Suis mes trajets sur WaloGo';}
 if(c){document.getElementById('c').textContent=c;var u='walogo://ami?c='+encodeURIComponent(c)+(k?'&k=1':'');
 document.getElementById('open').href=u;setTimeout(function(){location.href=u},400);}
