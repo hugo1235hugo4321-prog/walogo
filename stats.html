@@ -38,7 +38,7 @@ nav button em{font-style:normal;font-size:11px;font-weight:600;background:rgba(2
 .visit.calm{background:var(--card);border-color:var(--line);color:var(--mute)}
 
 .panel{margin-top:16px;background:var(--card);border:1px solid var(--line);border-radius:12px}
-.kpis{display:grid;grid-template-columns:repeat(4,1fr);border-bottom:1px solid var(--line)}
+.kpis{display:grid;grid-template-columns:repeat(5,1fr);border-bottom:1px solid var(--line)}
 .kpi{padding:16px 20px 15px;border:0;background:none;text-align:left;font:inherit;color:inherit;cursor:pointer;position:relative;border-right:1px solid var(--line)}
 .kpi:last-child{border-right:0}
 .kpi:hover{background:var(--card2)}
@@ -118,7 +118,7 @@ footer{margin-top:22px;font-size:12px;color:var(--faint);display:flex;justify-co
 .mini span{font-size:12px;color:var(--mute);background:var(--soft);border-radius:6px;padding:2px 8px}
 .mini span b{color:var(--ink);font-weight:600}
 [hidden]{display:none!important}
-@media (max-width:760px){.wrap{padding:18px 14px 48px}header{flex-wrap:wrap}.right{margin-left:0;width:100%}.right select{flex:1}nav{gap:18px;overflow-x:auto}.kpi{padding:14px}.kpi .v{font-size:22px}th,td{padding-left:12px;padding-right:12px}.ph{padding-left:14px;padding-right:14px;flex-wrap:wrap}.tabs{gap:12px}.find{grid-template-columns:8px 1fr;gap:12px}.find .big{grid-column:2;text-align:left}.dhead{gap:16px}.users .hide-m,.ph .hint.hide-m{display:none}.kpis{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.right .btn{flex:none}.tl li{gap:4px;padding:12px 0}.tl .d{text-align:left}.visit{font-size:13px}.kpi:nth-child(2){border-right:0}.kpi:nth-child(-n+2){border-bottom:1px solid var(--line)}.cols{grid-template-columns:minmax(0,1fr)}.tl li{grid-template-columns:1fr}.hide-s{display:none}}
+@media (max-width:760px){.wrap{padding:18px 14px 48px}header{flex-wrap:wrap}.right{margin-left:0;width:100%}.right select{flex:1}nav{gap:18px;overflow-x:auto}.kpi{padding:14px}.kpi .v{font-size:22px}th,td{padding-left:12px;padding-right:12px}.ph{padding-left:14px;padding-right:14px;flex-wrap:wrap}.tabs{gap:12px}.find{grid-template-columns:8px 1fr;gap:12px}.find .big{grid-column:2;text-align:left}.dhead{gap:16px}.users .hide-m,.ph .hint.hide-m{display:none}.kpis{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.right .btn{flex:none}.tl li{gap:4px;padding:12px 0}.tl .d{text-align:left}.visit{font-size:13px}.kpi:nth-child(2n){border-right:0}.kpi:nth-child(-n+4){border-bottom:1px solid var(--line)}.kpi:last-child{grid-column:1/-1}.cols{grid-template-columns:minmax(0,1fr)}.tl li{grid-template-columns:1fr}.hide-s{display:none}}
 </style>
 </head>
 <body>
@@ -152,6 +152,10 @@ footer{margin-top:22px;font-size:12px;color:var(--faint);display:flex;justify-co
 
   <!-- ===== Vue d'ensemble ===== -->
   <div id="v-vue">
+    <section class="panel" id="sigPanel" hidden style="border:2px solid #e5484d">
+      <div class="ph"><h2>Messages signalés</h2><span class="hint">à vérifier sous 24 h (règle Apple) ; supprimer le compte en cause si besoin</span></div>
+      <table><tbody id="sigList"></tbody></table><div class="pfoot"></div>
+    </section>
     <section class="panel">
       <div class="kpis" id="kpis"></div>
       <div class="chart" id="chart"></div>
@@ -193,7 +197,7 @@ footer{margin-top:22px;font-size:12px;color:var(--faint);display:flex;justify-co
     </section>
   </div>
 
-  <footer><span id="upd"></span><span id="foot">Utilisateurs et sessions : en direct. Téléchargements : rapports Apple, un jour de retard.</span></footer>
+  <footer><span id="upd"></span><span id="foot">Utilisateurs et sessions : en direct. Téléchargements : rapports Apple, un jour de retard. Désinstallations : 1 à 2 jours de retard.</span></footer>
 </div>
 
 <script>
@@ -226,7 +230,7 @@ const paysNom = (c) => { try { return new Intl.DisplayNames(['fr'], {type: 'regi
 const P = (e) => e.split('|'); // [secondes, type, détail, écran]
 
 let view = 'vue', days = 7, metric = 'users', whoKey = 'city', scrKey = 'opens', selUser = null;
-let usage = null, sales = null, store = null, errs = {};
+let usage = null, sales = null, dels = null, store = null, errs = {};
 let first = new Map(), num = new Map(), all = null;
 // Mes iPhones : exclus de tous les chiffres (mémorisé dans ce navigateur).
 const ME = 'walogo.suivi.moi';
@@ -299,13 +303,21 @@ const src = {
   usage: (f) => LOCAL ? api('/api/usage', f) : ckUsage(),
   ventes: (f) => LOCAL ? api('/api/ventes', f) : Promise.resolve({setup: true}),
   store: (f) => LOCAL ? api('/api/store', f) : storeDirect(),
+  sig: (f) => LOCAL ? api('/api/signalements', f) : Promise.resolve({setup: true}),
+  suppr: (f) => LOCAL ? api('/api/suppressions', f) : Promise.resolve({setup: true}),
 };
 async function loadAll(fresh) {
   if (!LOCAL && !ckUser) return;
   await Promise.all([
     src.usage(fresh).then((j) => { all = j.setup ? [] : j.records.sort((a, b) => b.start - a.start); delete errs.usage; }).catch((e) => { errs.usage = 'Statistiques : ' + e.message; }),
     src.ventes(fresh).then((j) => { sales = j.setup ? null : j; delete errs.sales; }).catch((e) => { errs.sales = 'Téléchargements : ' + e.message; }),
+    src.suppr(fresh).then((j) => { dels = j.setup ? null : j; delete errs.dels; }).catch((e) => { errs.dels = 'Désinstallations : ' + e.message; }),
     src.store(fresh).then((j) => { store = j; delete errs.store; }).catch((e) => { errs.store = 'App Store : ' + e.message; }),
+    src.sig(fresh).then((j) => {
+      const rows = j.setup ? [] : j.rows;
+      $('sigPanel').hidden = !rows.length;
+      $('sigList').innerHTML = rows.map((r) => `<tr><td style="white-space:nowrap">${new Date(r.at).toLocaleString('fr-BE')}</td><td>${String(r.text).replace(/[&<>]/g, (c) => ({'&': '&amp;', '<': '&lt;', '>': '&gt;'}[c]))}</td></tr>`).join('');
+    }).catch(() => {}),
   ]);
   applyMe();
   first = new Map(); num = new Map();
@@ -321,6 +333,9 @@ function range(prev) {
   return prev ? [now - 2 * days * DAY, now - days * DAY] : [now - days * DAY, now];
 }
 const inPeriod = () => { const r = range(0); return usage.filter((s) => s.start >= r[0] && s.start < r[1]); };
+const isDel = (r) => /del/i.test(r.event);
+const delCount = (a, b) => dels ? dels.rows.filter((r) => isDel(r) && r.date >= a && r.date < b).reduce((t, r) => t + r.n, 0) : 0;
+const delOut = (d) => { if (!dels || dels.waiting || !dels.rows.length) return true; const ds = dels.rows.map((r) => r.date).sort(); return d < ds[0] || d > ds[ds.length - 1]; };
 const units = (D, k) => D.flatMap((d) => d.rows).filter((r) => r.kind === k).reduce((a, r) => a + r.units, 0);
 function stats(r) {
   if (!r || !usage) return null;
@@ -328,14 +343,14 @@ function stats(r) {
   const users = new Set(S.map((s) => s.uid));
   const a = dayKey(r[0]), b = dayKey(r[1]);
   const D = sales ? sales.days.filter((d) => d.date >= a && d.date < b) : [];
-  return {S, users: users.size, fresh: [...users].filter((u) => first.get(u).start >= r[0]).length, sessions: S.length, dl: units(D, 'download') + units(D, 'redownload')};
+  return {S, users: users.size, fresh: [...users].filter((u) => first.get(u).start >= r[0]).length, sessions: S.length, dl: units(D, 'download') + units(D, 'redownload'), del: delCount(a, b)};
 }
 
 // ---------- « Depuis ta dernière visite » ----------
 // Revenir après plus de 30 minutes d'absence = nouvelle visite. Mémorisé dans ce navigateur.
 const KEY = 'walogo.suivi.visites';
 let mem = JSON.parse(localStorage.getItem(KEY) || '{}'), base = null;
-const totals = () => ({dl: sales ? units(sales.days, 'download') + units(sales.days, 'redownload') : 0, iap: sales ? units(sales.days, 'iap') : 0});
+const totals = () => ({del: delCount('0', '9'), dl: sales ? units(sales.days, 'download') + units(sales.days, 'redownload') : 0, iap: sales ? units(sales.days, 'iap') : 0});
 function visit() { if (mem.seen && Date.now() - mem.seen.t > 30 * 60e3 && mem.base?.t !== mem.seen.t) mem.base = mem.seen; base = mem.base || null; }
 function saveSeen() { if (!usage) return; mem.seen = {t: Date.now(), snap: totals()}; localStorage.setItem(KEY, JSON.stringify(mem)); }
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') saveSeen(); });
@@ -348,7 +363,7 @@ function sinceVisit() {
   const newU = new Set(arrived.map((s) => s.uid).filter((u) => (first.get(u).created || first.get(u).start) > t0));
   const now = totals();
   return {t0, sessions: arrived.length, users: newU.size, back: new Set(arrived.map((s) => s.uid).filter((u) => !newU.has(u))).size,
-    dl: base?.snap && sales ? now.dl - base.snap.dl : null, iap: base?.snap && sales ? now.iap - base.snap.iap : null};
+    dl: base?.snap && sales ? now.dl - base.snap.dl : null, del: base?.snap?.del != null && dels ? now.del - base.snap.del : null, iap: base?.snap && sales ? now.iap - base.snap.iap : null};
 }
 function drawVisit() {
   const v = $('visit'); v.replaceChildren();
@@ -360,6 +375,7 @@ function drawVisit() {
   add(x.sessions, 'session', 'sessions');
   add(x.dl, 'téléchargement', 'téléchargements');
   add(x.iap, 'achat WaloGo+', 'achats WaloGo+');
+  add(x.del, 'désinstallation', 'désinstallations');
   const head = base ? `Depuis ta dernière visite (${when(base.t)})` : 'Ces dernières 24 heures';
   v.className = 'visit' + (parts.length ? '' : ' calm');
   v.append(el('span', null, head + (parts.length ? ' :' : ' : rien de neuf.')));
@@ -373,6 +389,7 @@ const METRICS = [
   {k: 'fresh', l: 'Nouveaux', v: (s) => s.fresh},
   {k: 'sessions', l: 'Sessions', v: (s) => s.sessions},
   {k: 'dl', l: 'Téléchargements', v: (s) => s.dl},
+  {k: 'del', l: 'Désinstallations', v: (s) => s.del},
 ];
 function drawKpis() {
   const box = $('kpis'); box.replaceChildren();
@@ -380,20 +397,22 @@ function drawKpis() {
   if (!cur) return;
   METRICS.forEach((m) => {
     const b = el('button', 'kpi'); b.type = 'button'; b.setAttribute('aria-pressed', String(metric === m.k));
-    const v = el('div', 'v num', m.k === 'dl' && !sales ? '—' : fmt(m.v(cur)));
-    const nv = sv && {users: sv.users, fresh: sv.users, sessions: sv.sessions, dl: sv.dl}[m.k];
+    const off = (m.k === 'dl' && !sales) || (m.k === 'del' && (!dels || dels.waiting));
+    const v = el('div', 'v num', off ? '—' : fmt(m.v(cur)));
+    const nv = sv && {users: sv.users, fresh: sv.users, sessions: sv.sessions, dl: sv.dl, del: sv.del}[m.k];
     if (nv > 0) v.append(el('span', 'new', `+${fmt(nv)} ${base ? 'depuis ta visite' : 'en 24 h'}`));
     const d = el('div', 'd');
-    if (prev && !(m.k === 'dl' && !sales)) {
+    if (prev && !off) {
       const a = m.v(cur), p = m.v(prev), diff = a - p;
-      d.append(el('b', diff > 0 ? 'up' : diff < 0 ? 'down' : '', diff === 0 ? '=' : p ? `${diff > 0 ? '↑' : '↓'} ${Math.abs(Math.round(diff / p * 100))} %` : `↑ ${fmt(diff)}`), ` vs ${days === 1 ? 'hier' : `${days} j précédents`}`);
-    } else d.textContent = m.k === 'dl' ? (sales ? 'App Store' : LOCAL ? 'pas branché' : 'visible sur le Mac') : 'depuis le 8 décembre';
+      d.append(el('b', (m.k === 'del' ? -diff : diff) > 0 ? 'up' : diff ? 'down' : '', diff === 0 ? '=' : p ? `${diff > 0 ? '↑' : '↓'} ${Math.abs(Math.round(diff / p * 100))} %` : `↑ ${fmt(diff)}`), ` vs ${days === 1 ? 'hier' : `${days} j précédents`}`);
+    } else d.textContent = m.k === 'del' ? (dels?.waiting ? 'Apple publie sous 1 à 2 jours' : LOCAL ? 'pas branché' : 'visible sur le Mac') : m.k === 'dl' ? (sales ? 'App Store' : LOCAL ? 'pas branché' : 'visible sur le Mac') : 'depuis le 8 décembre';
     b.append(el('div', 'l', m.l), v, d);
     b.onclick = () => { metric = m.k; draw(); };
     box.append(b);
   });
 }
 function dayValue(d) {
+  if (metric === 'del') { const n = dayKey(Date.parse(d + 'T12:00:00') + DAY); return delCount(d, n); }
   if (metric === 'dl') { const r = sales && sales.days.find((x) => x.date === d); return r ? units([r], 'download') + units([r], 'redownload') : 0; }
   const S = usage.filter((s) => s.day === d);
   if (metric === 'sessions') return S.length;
@@ -405,7 +424,7 @@ function drawChart() {
   if (!usage) return;
   const n = days === 0 ? Math.round((Date.parse(dayKey(Date.now())) - Date.parse(LAUNCH)) / DAY) + 1 : days === 1 ? 7 : days;
   const pts = [];
-  for (let i = n - 1; i >= 0; i--) { const d = dayKey(Date.now() - i * DAY); pts.push({d, v: dayValue(d), pending: metric === 'dl' && d >= dayKey(Date.now() - DAY)}); }
+  for (let i = n - 1; i >= 0; i--) { const d = dayKey(Date.now() - i * DAY); pts.push({d, v: dayValue(d), pending: (metric === 'dl' && d >= dayKey(Date.now() - DAY)) || (metric === 'del' && delOut(d))}); }
   const W = box.clientWidth - 40, H = 240, m = {t: 10, r: 6, b: 26, l: 28};
   const hi = Math.max(4, ...pts.map((p) => p.v)), step = hi <= 5 ? 1 : hi <= 10 ? 2 : hi <= 25 ? 5 : hi <= 50 ? 10 : Math.ceil(hi / 50) * 10;
   const max = Math.ceil(hi / step) * step;
@@ -418,7 +437,7 @@ function drawChart() {
   for (let v = 0; v <= max; v += step) { mk('line', {x1: m.l, x2: W - m.r, y1: y(v), y2: y(v), stroke: v ? '#1C1C21' : '#2A2A30'}); mk('text', {x: m.l - 8, y: y(v) + 4, 'text-anchor': 'end'}, fmt(v)); }
   const every = Math.ceil(pts.length / 8);
   pts.forEach((p, i) => { if ((pts.length - 1 - i) % every === 0) mk('text', {x: x(i), y: H - 6, 'text-anchor': 'middle'}, new Date(p.d + 'T12:00:00').toLocaleDateString('fr-BE', {day: 'numeric', month: 'short'}).replace('.', '')); });
-  const solid = metric === 'dl' ? pts.filter((p) => !p.pending) : pts;
+  const solid = metric === 'dl' || metric === 'del' ? pts.filter((p) => !p.pending) : pts;
   const line = solid.map((p, i) => `${i ? 'L' : 'M'}${x(pts.indexOf(p))},${y(p.v)}`).join('');
   if (solid.length) {
     mk('path', {d: `${line}L${x(pts.indexOf(solid[solid.length - 1]))},${y(0)}L${x(0)},${y(0)}Z`, fill: 'url(#g)'});
@@ -608,6 +627,39 @@ function findings() {
   if (pv) out.push({lv: pok / pv < .15 ? 'mid' : 'ok', t: 'Pop-up « amis + 1 mois offert »', big: pct(pok, pv), small: `${pok} sur ${pv} ont touché « Profiter »`,
     p: `${pv} nouvel${pv > 1 ? 's' : ''} utilisateur${pv > 1 ? 's ont' : ' a'} vu le pop-up, ${pok} ${pok > 1 ? 'ont' : 'a'} ouvert le code LANCEMENT.`,
     todo: pok / pv < .15 ? 'Essayer un autre moment (après un premier trajet suivi) ou un autre texte.' : null});
+  // 10-14. Événements ajoutés dans la version qui suit la 1.0.9 (n'apparaissent qu'avec ses données)
+  const evs = (name) => S.flatMap((s) => s.ev.map(P).filter((e) => e[1] === name).map((e) => ({uid: s.uid, s, d: e[2]})));
+  const pos = evs('position');
+  if (pos.length) {
+    const lastPos = new Map(); pos.forEach((p) => lastPos.set(p.uid, p.d));
+    const PU = lastPos.size, okU = [...lastPos.values()].filter((v) => v === 'ok').length;
+    out.push({lv: okU / PU < .6 ? 'hi' : okU / PU < .8 ? 'mid' : 'ok', t: 'Position à l\'ouverture', big: pct(okU, PU), small: `${okU} sur ${PU} trouvée`,
+      p: 'État de la position 8 secondes après l\'ouverture (dernier état connu de chaque iPhone).', mini: topN([...lastPos.values()], 6).map(([k, v]) => [k, pct(v, PU)]),
+      todo: okU / PU < .8 ? 'Voir la part « refusée » et « approximative » : améliorer la demande d\'autorisation ou le choix de la ville.' : null});
+  }
+  const ld = evs('chargement').map((e) => parseFloat(e.d)).filter((x) => !isNaN(x)).sort((a, b) => a - b);
+  if (ld.length) {
+    const med = ld[Math.floor(ld.length / 2)], slow = ld.filter((x) => x > 6).length;
+    out.push({lv: med > 6 ? 'hi' : med > 3.5 ? 'mid' : 'ok', t: 'Temps de chargement des horaires', big: `${med.toFixed(1).replace('.', ',')} s`, small: `médiane · ${slow} lancement${slow > 1 ? 's' : ''} > 6 s`,
+      p: 'Du lancement de l\'app au moment où les horaires TEC sont prêts (bus visibles sur la carte).', todo: med > 3.5 ? 'Charger les horaires plus vite au démarrage (fichier plus petit ou chargement progressif).' : null});
+  }
+  const er = evs('erreur réseau');
+  if (er.length) {
+    const sess = new Set(er.map((e) => e.s)).size;
+    out.push({lv: sess / S.length > .15 ? 'hi' : 'mid', t: 'Erreurs réseau', big: pct(sess, S.length), small: `${sess} session${sess > 1 ? 's' : ''} touchée${sess > 1 ? 's' : ''}`,
+      p: 'Sessions où une source de données n\'a pas répondu (une fois par source et par session).', mini: topN(er.map((e) => e.d), 5).map(([k, v]) => [k, String(v)]),
+      todo: sess / S.length > .15 ? 'Regarder la source la plus touchée : délai d\'attente, nouvel essai automatique, message clair dans l\'app.' : null});
+  }
+  const it = evs('itinéraire');
+  if (it.length) {
+    const none = it.filter((e) => e.d === 'aucun trajet').length, rs = evs('recherche');
+    out.push({lv: none / it.length > .2 ? 'hi' : none ? 'mid' : 'ok', t: 'Itinéraires sans résultat', big: pct(none, it.length), small: `${none} sur ${it.length} calculs`,
+      p: `Calculs d'itinéraire qui ne trouvent aucun trajet. Recherches ouvertes dans « Chercher » : ${rs.length}.`, mini: topN(rs.map((e) => e.d), 4).map(([k, v]) => [k, String(v)]),
+      todo: none / it.length > .2 ? 'Regarder pourquoi aucun trajet n\'est trouvé (trop loin, la nuit, zone sans horaires).' : null});
+  }
+  const fav = evs('favori ajouté');
+  if (fav.length) out.push({lv: 'ok', t: 'Favoris ajoutés', big: String(fav.length), small: `par ${new Set(fav.map((e) => e.uid)).size} iPhone(s)`,
+    p: 'Lignes mises en favori (le cœur sur une ligne ou un véhicule).', mini: topN(fav.map((e) => e.d), 5).map(([k, v]) => [k, String(v)])});
   // 9. Petits écrans
   const smallP = usersWhere((s) => /iPhone(12,8|14,6|13,1|14,4)/.test(s.model));
   if (smallP) out.push({lv: 'mid', t: 'Petits écrans (SE, mini)', big: pct(smallP, U), small: `${smallP} iPhone${smallP > 1 ? 's' : ''}`, p: 'Les textes et horaires doivent tenir sur ces écrans : à revérifier après chaque changement.'});
