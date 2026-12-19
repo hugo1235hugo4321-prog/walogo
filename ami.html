@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ajoute-moi sur WaloGo</title><link rel="stylesheet" href="style.css"><link rel="icon" href="icone.png">
+<meta property="og:title" content="Ajoute-moi sur WaloGo"><meta property="og:description" content="Vois mes trajets en bus, tram et train en direct.">
+<meta property="og:image" content="https://hugo1235hugo4321-prog.github.io/walogo/icone.png">
+<style>.code{font-size:28px;font-weight:800;letter-spacing:1px;margin:6px 0 14px}.btn{display:block;text-align:center;padding:15px;border-radius:14px;font-weight:800;text-decoration:none;margin:10px 0;border:2px solid #14110f}.y{background:#ffd200;color:#14110f}.w{background:#fff;color:#14110f}</style>
+</head>
+<body><header><div class="wrap"><a class="brand" href="./"><img src="icone.png" alt="">WaloGo</a>
+<h1 id="t">Ajoute-moi sur WaloGo</h1><p class="lead">Pour voir mes trajets en bus, tram et train en direct.</p></div></header><main class="wrap">
+<div class="card"><p>Mon code ami :</p><p class="code" id="c">—</p>
+<a class="btn y" id="open" href="#">Ouvrir dans WaloGo</a>
+<a class="btn w" href="https://apps.apple.com/app/id6843782947">Je n'ai pas encore WaloGo</a>
+<p>Après l'installation, reviens sur cette page et touche « Ouvrir dans WaloGo ». Tu peux aussi copier le code dans Amis › Ajouter un ami.</p></div>
+<footer>WaloGo est une app indépendante. Elle n'est pas liée au TEC, à la SNCB ni à la Région wallonne.</footer></main>
+<script>
+var q=new URLSearchParams(location.search),c=(q.get('c')||'').toUpperCase().replace(/[^A-Z0-9-]/g,'').slice(0,14),k=q.get('k')==='1';
+if(k){document.getElementById('t').textContent='Suis mes trajets sur WaloGo';}
+if(c){document.getElementById('c').textContent=c;var u='walogo://ami?c='+encodeURIComponent(c)+(k?'&k=1':'');
+document.getElementById('open').href=u;setTimeout(function(){location.href=u},400);}
+</script></body></html>
